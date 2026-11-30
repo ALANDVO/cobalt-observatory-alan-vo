@@ -79,6 +79,32 @@ class TestTokenExchange:
         # Verify consistency
         challenge2 = generate_pkce_challenge(verifier)
         assert challenge == challenge2, "Same verifier should produce same challenge"
+
+
+class TestPKCEPairValidation:
+    """Tests for PKCE code verifier/challenge pair validation."""
+
+    def test_validate_same_verifier_challenge(self):
+        """Validating same verifier and challenge should return True."""
+        from app.api.auth import validate_pkce_pair, generate_pkce_verifier, generate_pkce_challenge
+        verifier = generate_pkce_verifier()
+        challenge = generate_pkce_challenge(verifier)
+        assert validate_pkce_pair(verifier, challenge) == True
+
+    def test_validate_different_verifier_challenge(self):
+        """Validating different verifier and challenge should return False."""
+        from app.api.auth import validate_pkce_pair, generate_pkce_verifier, generate_pkce_challenge
+        verifier1 = generate_pkce_verifier()
+        verifier2 = generate_pkce_verifier()
+        challenge1 = generate_pkce_challenge(verifier1)
+        assert validate_pkce_pair(verifier2, challenge1) == False
+
+    def test_validate_custom_pair(self):
+        """Validating a known verifier/challenge pair should work."""
+        from app.api.auth import validate_pkce_pair, generate_pkce_challenge
+        verifier = "dGhkumanJkCG1pY3JvZ21hbnQtZG93bmxvZ2xvZ3"
+        challenge = generate_pkce_challenge(verifier)
+        assert validate_pkce_pair(verifier, challenge) == True
 class TestAuthModule:
     """Tests for auth router import and basic structure."""
 
