@@ -286,4 +286,14 @@ def require_role(*allowed_roles: str):
             )
         return current_user
 
-    return dependency
+
+def validate_pkce_pair(verifier: str, challenge: str) -> bool:
+    """Validate that a PKCE verifier produces the given challenge."""
+    from fastapi import HTTPException, status
+    import hashlib
+    import base64
+    
+    computed_challenge = hashlib.sha256(verifier.encode('utf-8')).digest()
+    computed_challenge = base64.urlsafe_b64encode(computed_challenge).rstrip(b'=').decode('ascii')
+    return computed_challenge == challenge
+
