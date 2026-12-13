@@ -12,6 +12,7 @@ import hashlib
 import secrets
 import urllib.parse
 from datetime import datetime, timedelta
+import httpx
 from jose import JWTError, jwt
 from fastapi import APIRouter, Request, Response, Depends, HTTPException, status
 from fastapi.responses import RedirectResponse
@@ -98,11 +99,11 @@ async def get_current_user(
     if not token:
         raise HTTPException(status_code=401, detail="Missing authentication cookie")
 
-    settings = get_settings()
+    app_settings = get_settings()
     try:
         payload = jwt.decode(
             token,
-            settings.secret_key.encode("utf-8"),
+            app_settings.secret_key.encode("utf-8"),
             algorithms=[settings.algorithm],
         )
         sub: str = payload.get("sub")
@@ -226,7 +227,7 @@ async def callback(request: Request, response: Response, session: AsyncSession =
         raise HTTPException(status_code=400, detail="Missing subject in ID token")
 
     # Create access token with our signing key (shorter lived, contains our claims)
-    settings = get_settings()
+    app_settings = get_settings()
     access_expires = timedelta(minutes=settings.access_token_expire_minutes)
     access_token_payload = {
         "sub": sub,
@@ -237,8 +238,8 @@ async def callback(request: Request, response: Response, session: AsyncSession =
     from jose import jwt as jose_jwt
     encoded_access_token = jose_jwt.encode(
         access_token_payload,
-        settings.secret_key.encode("utf-8"),
-        algorithm=settings.algorithm,
+        app_settings.secret_key.encode("utf-8"),
+        algorithm=app_settings.algorithm,
     )
 
     # Set HttpOnly cookie with our app's access token
