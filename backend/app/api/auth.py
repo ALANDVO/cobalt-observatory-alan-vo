@@ -140,7 +140,7 @@ async def login(response: Response):
 
     params = {
         "client_id": client_id,
-        "redirect_uri": f"{settings.app_url}/auth/callback" if hasattr(settings, 'app_url') else "http://localhost:8000/auth/callback",
+        "redirect_uri": f"{settings.app_url}/auth/callback",
         "response_type": "code",
         "scope": "openid profile email",
         "code_challenge": challenge,
