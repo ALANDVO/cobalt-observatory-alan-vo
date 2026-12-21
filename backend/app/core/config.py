@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     keycloak_client_id: str = "cobalt-observatory"
     keycloak_client_secret: str = ""
 
+    # Application URL (for redirects, OIDC, etc.)
+    app_url: str = "http://localhost:8000"
+
     # Observability
     otel_endpoint: str = ""
     otel_service_name: str = "cobalt-observatory"
