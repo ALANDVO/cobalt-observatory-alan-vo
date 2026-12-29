@@ -42,8 +42,6 @@ class TestPKCE:
         assert c1 != c2 or len(set([c1, c2])) > 1
 
 
-
-
 class TestTokenExchange:
     """Tests for the auth callback token exchange using httpx."""
 
@@ -52,14 +50,26 @@ class TestTokenExchange:
         """Verify the callback uses httpx.AsyncClient for token exchange."""
         from fastapi.testclient import TestClient
         from app.main import create_app
-        
+        from fastapi.routing import APIRouter
+
         app = create_app()
         client = TestClient(app)
-        
+
+        # Verify the auth router is included (drill into included routers)
+        route_paths = set()
+        for r in app.routes:
+            if hasattr(r, 'include_context'):
+                ctx = r.include_context
+                inc = ctx.included_router
+                if isinstance(inc, APIRouter):
+                    for sr in inc.routes:
+                        if hasattr(sr, 'path'):
+                            route_paths.add(ctx.prefix + sr.path)
+            elif hasattr(r, 'path'):
+                route_paths.add(r.path)
         # Verify the auth router is included
-        route_paths = {route.path for route in app.routes if hasattr(route, 'path')}
-        assert any("/auth" in p for p in route_paths)
-        
+        assert any("/auth" in p for p in route_paths), f"Expected auth routes in {route_paths}"
+
         # Verify the app can be created without error
         assert app is not None
 
@@ -67,15 +77,15 @@ class TestTokenExchange:
     async def test_pkce_and_flow_construction(self):
         """Verify PKCE generation and token data construction works."""
         from app.api.auth import generate_pkce_verifier, generate_pkce_challenge
-        
+
         # Generate PKCE pair
         verifier = generate_pkce_verifier()
         challenge = generate_pkce_challenge(verifier)
-        
+
         # Verify bounds
         assert 43 <= len(verifier) <= 128, f"Verifier length {len(verifier)} out of bounds"
         assert 43 <= len(challenge) <= 128, f"Challenge length {len(challenge)} out of bounds"
-        
+
         # Verify consistency
         challenge2 = generate_pkce_challenge(verifier)
         assert challenge == challenge2, "Same verifier should produce same challenge"
@@ -118,7 +128,19 @@ class TestAuthModule:
     def test_auth_routes_registered(self):
         """Auth routes should be registered in the FastAPI app."""
         from app.main import create_app
+        from fastapi.routing import APIRouter
         app = create_app()
-        route_paths = {route.path for route in app.routes if hasattr(route, 'path')}
-        # Auth routes exist at /api/v1/auth/auth/...
+        # Collect routes from all included routers
+        route_paths = set()
+        for r in app.routes:
+            if hasattr(r, 'include_context'):
+                ctx = r.include_context
+                inc = ctx.included_router
+                if isinstance(inc, APIRouter):
+                    for sr in inc.routes:
+                        if hasattr(sr, 'path'):
+                            route_paths.add(ctx.prefix + sr.path)
+            elif hasattr(r, 'path'):
+                route_paths.add(r.path)
+        # Auth routes should be registered
         assert any("/auth" in p for p in route_paths), f"Expected auth routes in {route_paths}"

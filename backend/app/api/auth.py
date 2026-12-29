@@ -22,7 +22,7 @@ from app.core.database import get_session, init_db, Base, engine
 from app.core.config import get_settings, settings
 from app.models.ocsf import OCSFEvent  # reference import to register models
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(tags=["auth"])
 
 # --- PKCE helpers ---
 
